@@ -239,11 +239,12 @@ export default function App() {
   const handleEnterApp = useCallback(() => {
     if (requiresLandscape) return;
     pendingRotationFullscreenRef.current = false;
+    // Start audible music synchronously inside the Tap-to-Begin user gesture BEFORE fullscreen
+    audioRef.current?.beginWithMusic();
+    setMuted(false);
     // Always request fullscreen on "Tap to Begin" (both desktop & mobile) within user activation
     void requestImmersiveFullscreen();
     (document.activeElement as HTMLElement | null)?.blur?.();
-    audioRef.current?.unlock();
-    audioRef.current?.startBgm();
 
     const currentMs = Date.now();
     const effectiveTargetMs = resolveTargetTimestampMs(
@@ -325,13 +326,6 @@ export default function App() {
     const interval = window.setInterval(tick, 150);
     return () => window.clearInterval(interval);
   }, [stage, requiresLandscape, returnStageAfterFireworks, fireworksDurationMs]);
-
-  const handleSkipFireworks = useCallback(() => {
-    fireworksEndAtRef.current = 0;
-    pausedFireworksRemainingRef.current = null;
-    setFireworksEndAtMs(0);
-    setStage(returnStageAfterFireworks);
-  }, [returnStageAfterFireworks]);
 
   const handleToggleMute = useCallback(() => {
     if (!audioRef.current) return;
@@ -456,7 +450,6 @@ export default function App() {
             onToggleFullscreen={handleToggleFullscreen}
             onOpenHelp={() => setHelpModalOpen(true)}
             onLaunchFireworks={handleReplayFireworksFromHUD}
-            onSkipFireworks={handleSkipFireworks}
           />
 
           {/* Stage 1: Intro & Mobile Audio Unlock */}

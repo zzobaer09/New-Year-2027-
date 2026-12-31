@@ -10,6 +10,7 @@ import {
 } from '../canvas/starMath';
 import { BGM_TRACK, BGM_TRACK_URL } from '../data/audio';
 import { MEMORIES, USE_PLACEHOLDERS } from '../data/memories';
+import { AudioManager } from '../services/audioManager';
 import { getPreloadWindow, shuffleIndices } from '../services/photoLoader';
 import {
   getStageAfterIntro,
@@ -331,4 +332,14 @@ test('target timestamp resolves 10s test countdown, post-timer arrival, and real
   assert.equal(parseCountdownOverrideSeconds('?countdownSec=0'), 0);
   assert.equal(parseCountdownOverrideSeconds('?countdownSec=-5'), null);
   assert.equal(parseCountdownOverrideSeconds(''), null);
+});
+
+test('AudioManager.beginWithMusic always clears muted state and prepares audible playback', () => {
+  const mgr = new AudioManager();
+  mgr.setMuted(true);
+  assert.equal(mgr.isMuted(), true);
+  mgr.beginWithMusic();
+  assert.equal(mgr.isMuted(), false);
+  assert.equal(mgr.getDebugSnapshot().muted, false);
+  mgr.dispose();
 });

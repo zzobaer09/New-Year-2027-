@@ -1,5 +1,5 @@
 import { Sparkles, X } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ENVELOPE_LETTER, PUBLIC_CARD, SECRET_UNLOCK } from '../data/letter';
 import type { MemoryPhoto } from '../data/memories';
 import { isSecretAnswerMatch } from '../state/gameState';
@@ -34,6 +34,16 @@ export function EnvelopeModal({
   const [errorText, setErrorText] = useState('');
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [selectedGalleryMemory, setSelectedGalleryMemory] = useState<MemoryPhoto | null>(null);
+  const openTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (openTimerRef.current !== null) {
+        window.clearTimeout(openTimerRef.current);
+        openTimerRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (letterClosed && view !== 'closed') {
@@ -69,7 +79,8 @@ export function EnvelopeModal({
     setFlapOpen(true);
     onEnvelopeOpenSound();
 
-    window.setTimeout(() => {
+    openTimerRef.current = window.setTimeout(() => {
+      openTimerRef.current = null;
       if (SECRET_UNLOCK.enabled) {
         setView('question');
       } else {
@@ -198,14 +209,14 @@ export function EnvelopeModal({
               {errorText && <p className="text-xs text-[#F2A89C]">{errorText}</p>}
               <button
                 type="submit"
-                className="w-full min-h-[46px] rounded-full bg-[#F4C97A] text-[#111014] text-sm font-semibold transition-colors hover:bg-[#F7D799] cursor-pointer"
+                className="w-full py-2.5 px-4 rounded-full bg-[#F4C97A] text-[#111014] text-xs sm:text-[13px] font-semibold transition-colors hover:bg-[#F7D799] cursor-pointer"
               >
                 Open Letter
               </button>
               <button
                 type="button"
                 onClick={handleViewAsGuest}
-                className="w-full min-h-[44px] rounded-full border border-[#F7F2E8]/18 text-xs font-medium text-[#D8D1C5] transition-colors hover:bg-[#F7F2E8]/8 cursor-pointer"
+                className="w-full py-2 px-4 rounded-full border border-[#F7F2E8]/18 text-xs font-medium text-[#D8D1C5] transition-colors hover:bg-[#F7F2E8]/8 cursor-pointer"
               >
                 Skip & View Public Card
               </button>
@@ -232,9 +243,9 @@ export function EnvelopeModal({
               data-testid="close-letter-button"
               onClick={handleCloseLetter}
               aria-label="Close letter"
-              className="absolute right-3.5 top-3.5 sm:right-5 sm:top-5 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-[#271F1A]/10 text-[#271F1A] transition-colors hover:bg-[#271F1A]/20 active:scale-95 cursor-pointer"
+              className="absolute right-3 top-3 sm:right-4 sm:top-4 z-20 flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-[#271F1A]/10 text-[#271F1A] transition-colors hover:bg-[#271F1A]/20 active:scale-95 cursor-pointer"
             >
-              <X className="h-5 w-5" aria-hidden="true" />
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
 
             <article className="h-full w-full overflow-y-auto px-6 py-7 sm:px-14 sm:py-12 short-landscape:px-8 short-landscape:py-6">
@@ -257,7 +268,7 @@ export function EnvelopeModal({
                 </div>
 
                 <div className="mt-9 short-landscape:mt-6 pt-6 short-landscape:pt-4 border-t border-[#D8C4A0]">
-                  <p className="font-display italic text-xl short-landscape:text-lg text-[#524338]">
+                  <p className="font-display text-xl short-landscape:text-lg text-[#524338]">
                     {activeLetter.signOff}
                   </p>
                   <p className="mt-1 font-display text-2xl short-landscape:text-xl font-semibold text-[#221A15]">
@@ -276,19 +287,19 @@ export function EnvelopeModal({
           data-testid="post-letter-actions"
           className="fixed inset-0 z-20 pointer-events-none flex items-center justify-center p-4 animate-gentle-fade"
         >
-          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-3.5 sm:gap-4">
+          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={onReplayFireworks}
-              className="inline-flex items-center justify-center gap-2 min-h-[48px] short-landscape:min-h-[44px] px-7 py-3 short-landscape:py-2 rounded-full bg-[#F4C97A] text-[#111014] text-sm font-semibold tracking-[0.02em] shadow-[0_12px_34px_rgba(0,0,0,0.55)] transition-colors hover:bg-[#F7D799] active:scale-[0.98] whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#F4C97A] text-[#111014] text-xs sm:text-[13px] font-semibold tracking-[0.02em] shadow-[0_10px_28px_rgba(0,0,0,0.55)] transition-colors hover:bg-[#F7D799] active:scale-[0.97] whitespace-nowrap cursor-pointer"
             >
-              <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Replay Fireworks</span>
             </button>
             <button
               type="button"
               onClick={() => setGalleryOpen(true)}
-              className="inline-flex items-center justify-center min-h-[48px] short-landscape:min-h-[44px] px-7 py-3 short-landscape:py-2 rounded-full bg-[#0C1226]/86 border border-[#F7F2E8]/28 text-sm font-medium tracking-[0.02em] text-[#F7F2E8] shadow-[0_12px_34px_rgba(0,0,0,0.55)] transition-colors hover:border-[#F4C97A]/60 whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center justify-center px-4 py-2 rounded-full bg-[#0C1226]/86 border border-[#F7F2E8]/28 text-xs sm:text-[13px] font-medium tracking-[0.02em] text-[#F7F2E8] shadow-[0_10px_28px_rgba(0,0,0,0.55)] transition-colors hover:border-[#F4C97A]/60 active:scale-[0.97] whitespace-nowrap cursor-pointer"
             >
               View 30 Memories
             </button>
@@ -320,9 +331,9 @@ export function EnvelopeModal({
                 setGalleryOpen(false);
               }}
               aria-label="Close memories gallery"
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-[#F7F2E8]/18 text-[#F7F2E8] hover:border-[#F4C97A]/50 cursor-pointer"
+              className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-[#F7F2E8]/18 text-[#F7F2E8] hover:border-[#F4C97A]/50 cursor-pointer"
             >
-              <X className="h-5 w-5" aria-hidden="true" />
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
 
@@ -342,6 +353,12 @@ export function EnvelopeModal({
                       alt={`Memory ${m.id}`}
                       loading="lazy"
                       referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        const img = e.currentTarget;
+                        if (m.fallbackUrl && img.src !== m.fallbackUrl) {
+                          img.src = m.fallbackUrl;
+                        }
+                      }}
                       className="h-full w-full object-cover block"
                     />
                   </div>
@@ -364,6 +381,15 @@ export function EnvelopeModal({
                     src={selectedGalleryMemory.url}
                     alt={`Memory ${selectedGalleryMemory.id}`}
                     referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      const img = e.currentTarget;
+                      if (
+                        selectedGalleryMemory.fallbackUrl &&
+                        img.src !== selectedGalleryMemory.fallbackUrl
+                      ) {
+                        img.src = selectedGalleryMemory.fallbackUrl;
+                      }
+                    }}
                     className="block max-h-[min(68dvh,480px)] short-landscape:max-h-[min(66dvh,245px)] max-w-[min(84vw,640px)] short-landscape:max-w-[72vw] w-auto h-auto object-contain"
                   />
                 </div>

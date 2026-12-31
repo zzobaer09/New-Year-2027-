@@ -42,6 +42,7 @@ export function SkyCanvas({
   const starEngineRef = useRef<StarEngine | null>(null);
   const fireworkEngineRef = useRef<FireworkEngine | null>(null);
   const suppressNextTouchEndRef = useRef<boolean>(false);
+  const lastRestartKeyRef = useRef<number>(fireworkRestartKey);
 
   const stageRef = useRef<AppStage>(stage);
   const pausedRef = useRef<boolean>(gamePaused);
@@ -87,10 +88,12 @@ export function SkyCanvas({
 
     const fw = fireworkEngineRef.current;
     const se = starEngineRef.current;
+    const restartIncremented = fireworkRestartKey !== lastRestartKeyRef.current;
+    lastRestartKeyRef.current = fireworkRestartKey;
 
     if (stage === 'FIREWORKS') {
       se?.clearGameStars();
-      if (prevStage !== 'FIREWORKS') {
+      if (prevStage !== 'FIREWORKS' || restartIncremented) {
         fw?.start();
       }
     } else {
@@ -103,13 +106,7 @@ export function SkyCanvas({
     } else if (stage !== 'STAR_GAME' && stage !== 'HOW_TO_PLAY') {
       se?.clearGameStars();
     }
-  }, [stage, gamePaused, foundCount, totalMemories]);
-
-  useEffect(() => {
-    if (stage === 'FIREWORKS' && fireworkRestartKey > 0) {
-      fireworkEngineRef.current?.start();
-    }
-  }, [fireworkRestartKey, stage]);
+  }, [stage, gamePaused, foundCount, totalMemories, fireworkRestartKey]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -133,13 +130,23 @@ export function SkyCanvas({
 
     const syncSize = () => {
       const rect = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       cssW = Math.max(1, Math.round(rect.width));
       cssH = Math.max(1, Math.round(rect.height));
-      canvas.width = Math.round(cssW * dpr);
-      canvas.height = Math.round(cssH * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      starEngine.resize(cssW, cssH, dpr);
+      const rawDpr = Math.min(window.devicePixelRatio || 1, 3);
+      const maxEdge = Math.max(cssW, cssH);
+      const dpr = maxEdge * rawDpr > 4096 ? 4096 / maxEdge : rawDpr;
+      const pixelW = Math.max(1, Math.round(cssW * dpr));
+      const pixelH = Math.max(1, Math.round(cssH * dpr));
+      const scaleX = pixelW / cssW;
+      const scaleY = pixelH / cssH;
+
+      canvas.width = pixelW;
+      canvas.height = pixelH;
+      ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+
+      starEngine.resize(cssW, cssH, pixelW, pixelH);
       const layout = starEngine.getSceneLayout();
       fireworkEngine.resize(cssW, cssH, layout.horizonY, layout.lakeTopY);
     };

@@ -9,7 +9,7 @@ export const CONFIG = {
   // Temporary countdown test override in seconds (set to null to use TARGET_DATE_ISO)
   TEST_COUNTDOWN_SECONDS: 10 as number | null,
 
-  // Main background photograph (web-optimized 2560x1440 from user's attached JPG, with original fallback)
+  // Main background photograph (crystal-clear 4K UHD 3840x2160 4:4:4 from the 10.8K master, with original fallback)
   BACKGROUND_IMAGE_URL: '/assets/midnight_lake_bg.jpg',
   BACKGROUND_IMAGE_FALLBACK_URL:
     '/assets/aistudio/Generated_Image_December_30__2026_-_8_43PM_ac5cbdd9.jpg',

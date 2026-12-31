@@ -1,7 +1,7 @@
 import { BGM_TRACK, BGM_TRACK_URL, FIREWORKS_SFX_URL, type MusicTrack } from '../data/audio';
 
 const MUTE_STORAGE_KEY = 'midnight-2027-muted';
-const BGM_VOLUME = 0.34;
+const BGM_VOLUME = 0.42;
 
 const CELESTA_SCALE = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];
 
@@ -13,11 +13,12 @@ export interface AudioDebugSnapshot {
   loop: boolean;
   muted: boolean;
   bgmVolume: number;
+  bgmPlaying: boolean;
   fireworkBoost: number;
 }
 
 /**
- * Handles mobile first-tap audio unlock, seamless looping of Constellations.mp3,
+ * Handles mobile first-tap audio unlock, guaranteed looping playback of Constellations.mp3,
  * and bold, punchy Web Audio fireworks + star chime sound effects protected by
  * a dynamics compressor so multi-launch salvos sound cinematic without clipping.
  */
@@ -34,11 +35,53 @@ export class AudioManager {
   private bgmActive = false;
   private blocked = false;
   private disposed = false;
+  private pendingBgmRetry = false;
   private status: AudioPlaybackStatus = 'idle';
   private lastLaunchAudioMs = 0;
   private lastBurstAudioMs = 0;
 
+  private readonly onBgmCanPlay: () => void;
+  private readonly onBgmEnded: () => void;
+  private readonly onBgmPlaying: () => void;
+  private readonly onVisibilityChange: () => void;
+  private readonly onRetryGesture: () => void;
+
   constructor() {
+    this.onBgmCanPlay = () => {
+      if (this.disposed || !this.pendingBgmRetry) return;
+      this.attemptPlayBgm();
+    };
+    this.onBgmEnded = () => {
+      if (this.disposed || !this.bgmActive || this.blocked || !this.bgmEl) return;
+      // Safety loop guard for mobile browsers that occasionally ignore .loop after sleep
+      this.bgmEl.currentTime = 0;
+      this.attemptPlayBgm();
+    };
+    this.onBgmPlaying = () => {
+      if (this.disposed) return;
+      this.pendingBgmRetry = false;
+      this.status = 'playing';
+      this.syncDebugSnapshot();
+    };
+    this.onVisibilityChange = () => {
+      if (this.disposed || typeof document === 'undefined') return;
+      if (document.visibilityState === 'visible' && this.bgmActive && this.unlocked && !this.blocked) {
+        if (this.ctx && this.ctx.state === 'suspended') {
+          void this.ctx.resume().catch(() => {});
+        }
+        if (this.bgmEl && this.bgmEl.paused) {
+          this.attemptPlayBgm();
+        }
+      }
+    };
+    this.onRetryGesture = () => {
+      if (this.disposed || !this.pendingBgmRetry || !this.bgmActive || this.blocked) return;
+      if (this.ctx && this.ctx.state === 'suspended') {
+        void this.ctx.resume().catch(() => {});
+      }
+      this.attemptPlayBgm();
+    };
+
     if (typeof window !== 'undefined') {
       try {
         this.muted = window.localStorage.getItem(MUTE_STORAGE_KEY) === '1';
@@ -47,14 +90,27 @@ export class AudioManager {
       }
 
       if (typeof Audio !== 'undefined') {
-        const el = new Audio(BGM_TRACK_URL);
-        el.loop = true;
+        const el = new Audio();
         el.preload = 'auto';
+        el.loop = true;
+        el.setAttribute('playsinline', '');
+        el.setAttribute('webkit-playsinline', '');
         el.muted = this.muted;
         el.volume = this.muted ? 0 : BGM_VOLUME;
+        el.src = BGM_TRACK_URL;
+        el.addEventListener('canplay', this.onBgmCanPlay);
+        el.addEventListener('loadeddata', this.onBgmCanPlay);
+        el.addEventListener('ended', this.onBgmEnded);
+        el.addEventListener('playing', this.onBgmPlaying);
+        el.load();
         this.bgmEl = el;
         this.status = 'ready';
       }
+
+      document.addEventListener('visibilitychange', this.onVisibilityChange);
+      window.addEventListener('pointerdown', this.onRetryGesture, { passive: true, capture: true });
+      window.addEventListener('touchend', this.onRetryGesture, { passive: true, capture: true });
+      window.addEventListener('keydown', this.onRetryGesture, { passive: true, capture: true });
     }
 
     this.syncDebugSnapshot();
@@ -90,8 +146,32 @@ export class AudioManager {
   }
 
   public toggleMute(): boolean {
-    this.setMuted(!this.muted);
+    const nextMuted = !this.muted;
+    this.setMuted(nextMuted);
+    if (!nextMuted && !this.blocked) {
+      if (!this.unlocked) {
+        this.unlock();
+      } else if (this.ctx && this.ctx.state === 'suspended') {
+        void this.ctx.resume().catch(() => {});
+      }
+      if (!this.bgmActive) {
+        this.startBgm();
+      } else if (this.bgmEl && this.bgmEl.paused) {
+        this.attemptPlayBgm();
+      }
+    }
     return this.muted;
+  }
+
+  /**
+   * Called directly from the "Tap to Begin" user gesture so music ALWAYS starts audibly,
+   * even if audio was muted in a previous visit or the audio stream is still buffering.
+   */
+  public beginWithMusic(): void {
+    if (this.disposed) return;
+    this.setMuted(false);
+    this.unlock();
+    this.startBgm();
   }
 
   /**
@@ -115,7 +195,7 @@ export class AudioManager {
       this.bgmEl.muted = this.muted;
       this.bgmEl.volume = this.muted ? 0 : BGM_VOLUME;
       this.status = 'playing';
-      void this.bgmEl.play().catch(() => {});
+      this.attemptPlayBgm();
     }
 
     this.syncDebugSnapshot();
@@ -124,6 +204,35 @@ export class AudioManager {
   private getOutputNode(): AudioNode | null {
     if (!this.ctx) return null;
     return this.masterGain ?? this.ctx.destination;
+  }
+
+  private attemptPlayBgm(): void {
+    if (this.disposed || !this.bgmEl || !this.bgmActive || this.blocked) return;
+    this.bgmEl.loop = true;
+    this.bgmEl.muted = this.muted;
+    this.bgmEl.volume = this.muted ? 0 : BGM_VOLUME;
+
+    try {
+      const playPromise = this.bgmEl.play();
+      if (playPromise && typeof playPromise.then === 'function') {
+        playPromise
+          .then(() => {
+            if (this.disposed) return;
+            this.pendingBgmRetry = false;
+            this.status = 'playing';
+            this.syncDebugSnapshot();
+          })
+          .catch(() => {
+            if (this.disposed) return;
+            // Retry automatically on canplay/loadeddata or next user tap
+            this.pendingBgmRetry = true;
+            this.syncDebugSnapshot();
+          });
+      }
+    } catch {
+      this.pendingBgmRetry = true;
+      this.syncDebugSnapshot();
+    }
   }
 
   /**
@@ -169,6 +278,7 @@ export class AudioManager {
       if (sfxPromise) {
         sfxPromise
           .then(() => {
+            if (this.disposed) return;
             sfx.pause();
             sfx.currentTime = 0;
             sfx.muted = this.muted;
@@ -186,15 +296,8 @@ export class AudioManager {
       return;
     }
 
-    this.bgmEl.loop = true;
-    this.bgmEl.muted = this.muted;
-    this.bgmEl.volume = this.muted ? 0 : BGM_VOLUME;
     this.status = 'playing';
-
-    if (this.bgmEl.paused) {
-      void this.bgmEl.play().catch(() => {});
-    }
-
+    this.attemptPlayBgm();
     this.syncDebugSnapshot();
   }
 
@@ -205,6 +308,7 @@ export class AudioManager {
       loop: this.bgmEl?.loop ?? true,
       muted: this.muted,
       bgmVolume: BGM_VOLUME,
+      bgmPlaying: Boolean(this.bgmEl && !this.bgmEl.paused && !this.bgmEl.muted),
       fireworkBoost: 4.5,
     };
   }
@@ -413,7 +517,20 @@ export class AudioManager {
 
   public dispose(): void {
     this.disposed = true;
+    this.pendingBgmRetry = false;
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.onVisibilityChange);
+    }
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('pointerdown', this.onRetryGesture, true);
+      window.removeEventListener('touchend', this.onRetryGesture, true);
+      window.removeEventListener('keydown', this.onRetryGesture, true);
+    }
     if (this.bgmEl) {
+      this.bgmEl.removeEventListener('canplay', this.onBgmCanPlay);
+      this.bgmEl.removeEventListener('loadeddata', this.onBgmCanPlay);
+      this.bgmEl.removeEventListener('ended', this.onBgmEnded);
+      this.bgmEl.removeEventListener('playing', this.onBgmPlaying);
       this.bgmEl.pause();
       this.bgmEl.removeAttribute('src');
       this.bgmEl.load();

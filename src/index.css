@@ -2,8 +2,8 @@
 @custom-variant short-landscape (@media (max-height: 520px));
 
 @theme {
-  --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
-  --font-sans: "Lora", Georgia, "Times New Roman", serif;
+  --font-display: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --color-midnight: #050814;
   --color-night-surface: #0b1124;
   --color-ivory: #f7f2e8;

@@ -92,9 +92,10 @@ export class StarEngine {
   private foundCount = 0;
   private totalMemories: number = CONFIG.TOTAL_PHOTOS;
 
-  // Main background image + offscreen cover-cropped cache
+  // Main background image + offscreen 1:1 physical-pixel cover-cropped cache
   private bgCanvas: HTMLCanvasElement | null = null;
-  private bgDpr = 1;
+  private pixelW = 1280;
+  private pixelH = 720;
   private bgImage: HTMLImageElement | null = null;
   private bgLoaded = false;
   private sceneLayout: SceneLayout = {
@@ -165,12 +166,13 @@ export class StarEngine {
     );
   }
 
-  public resize(width: number, height: number, dpr = 1): void {
+  public resize(width: number, height: number, pixelW?: number, pixelH?: number): void {
     const prevW = this.width || width;
     const prevH = this.height || height;
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
-    this.bgDpr = Math.max(1, Math.min(2, dpr));
+    this.pixelW = Math.max(1, Math.round(pixelW ?? this.width));
+    this.pixelH = Math.max(1, Math.round(pixelH ?? this.height));
 
     this.rebuildBackgroundCache();
 
@@ -439,12 +441,10 @@ export class StarEngine {
   private rebuildBackgroundCache(): void {
     if (typeof document === 'undefined') return;
     const off = document.createElement('canvas');
-    off.width = Math.round(this.width * this.bgDpr);
-    off.height = Math.round(this.height * this.bgDpr);
+    off.width = this.pixelW;
+    off.height = this.pixelH;
     const octx = off.getContext('2d');
     if (!octx) return;
-
-    octx.setTransform(this.bgDpr, 0, 0, this.bgDpr, 0, 0);
 
     if (this.bgLoaded && this.bgImage && this.bgImage.naturalWidth > 0 && this.bgImage.naturalHeight > 0) {
       const img = this.bgImage;
@@ -470,7 +470,7 @@ export class StarEngine {
 
       octx.imageSmoothingEnabled = true;
       octx.imageSmoothingQuality = 'high';
-      octx.drawImage(img, sx, sy, sw, sh, 0, 0, this.width, this.height);
+      octx.drawImage(img, sx, sy, sw, sh, 0, 0, this.pixelW, this.pixelH);
 
       // Compute exact mapped screen-space landmarks for moon avoidance & firework lake horizon
       const mapX = (normX: number) => ((normX * imgW - sx) / sw) * this.width;
@@ -487,13 +487,13 @@ export class StarEngine {
       };
     } else {
       // Graceful midnight fallback while the photograph finishes decoding
-      const sky = octx.createLinearGradient(0, 0, 0, this.height);
+      const sky = octx.createLinearGradient(0, 0, 0, this.pixelH);
       sky.addColorStop(0, '#040814');
       sky.addColorStop(0.55, '#0b142b');
       sky.addColorStop(0.82, '#141e38');
       sky.addColorStop(1, '#090e1c');
       octx.fillStyle = sky;
-      octx.fillRect(0, 0, this.width, this.height);
+      octx.fillRect(0, 0, this.pixelW, this.pixelH);
 
       const horizonY = this.height * CONFIG.BG_LAKE_HORIZON_RATIO;
       this.sceneLayout = {
@@ -509,45 +509,67 @@ export class StarEngine {
   }
 
   public renderBackground(ctx: CanvasRenderingContext2D, gameActive: boolean): void {
-    // 1. Blit pre-rendered cover-cropped night sky photograph
+    // 1. Exact 1:1 physical-pixel blit of pre-rendered 4K night sky photograph (zero resampling blur)
     if (this.bgCanvas) {
-      ctx.drawImage(this.bgCanvas, 0, 0, this.width, this.height);
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(this.bgCanvas, 0, 0);
+      ctx.restore();
     } else {
       ctx.fillStyle = '#050814';
       ctx.fillRect(0, 0, this.width, this.height);
     }
 
-    // 2. Subtle live twinkling micro-stars layered gently in the upper sky
+    // 2. Crisp live twinkling micro-stars layered gently in the upper sky
     const skyLimitY = this.sceneLayout.horizonY - 22;
     for (let i = 0; i < this.ambientStars.length; i++) {
       const s = this.ambientStars[i];
       const sy = s.ny * this.height;
       if (sy > skyLimitY) continue;
-      const twinkle = 0.45 + 0.55 * Math.sin(this.timeSec * s.twinkleSpeed + s.phase);
-      const alpha = s.baseAlpha * twinkle * (gameActive ? 0.58 : 0.78);
+      const sx = s.nx * this.width;
+      const twinkle = 0.42 + 0.58 * Math.sin(this.timeSec * s.twinkleSpeed + s.phase);
+      const alpha = s.baseAlpha * twinkle * (gameActive ? 0.62 : 0.85);
       ctx.globalAlpha = alpha;
       ctx.fillStyle = s.color;
       ctx.beginPath();
-      ctx.arc(s.nx * this.width, sy, s.radius, 0, Math.PI * 2);
+      ctx.arc(sx, sy, s.radius, 0, Math.PI * 2);
       ctx.fill();
+
+      // Subtle razor-crisp pinpoint glint on the brightest ambient stars
+      if (s.radius > 1.32 && twinkle > 0.72) {
+        const arm = s.radius * 3.1;
+        ctx.globalAlpha = alpha * 0.45;
+        ctx.fillRect(sx - arm, sy - 0.35, arm * 2, 0.7);
+        ctx.fillRect(sx - 0.35, sy - arm, 0.7, arm * 2);
+      }
     }
     ctx.globalAlpha = 1;
 
-    // 3. Occasional delicate shooting stars gliding across the sky
+    // 3. Occasional crisp shooting stars gliding across the sky
     for (const st of this.shootingStars) {
       const lifeRatio = 1 - st.age / st.life;
       const mag = Math.hypot(st.vx, st.vy) || 1;
       const tailX = st.x - (st.vx / mag) * st.length;
       const tailY = st.y - (st.vy / mag) * st.length;
       const grad = ctx.createLinearGradient(st.x, st.y, tailX, tailY);
-      grad.addColorStop(0, `rgba(255, 250, 238, ${0.84 * lifeRatio})`);
+      grad.addColorStop(0, `rgba(255, 253, 245, ${0.95 * lifeRatio})`);
+      grad.addColorStop(0.25, `rgba(255, 246, 224, ${0.55 * lifeRatio})`);
       grad.addColorStop(1, 'rgba(255, 250, 238, 0)');
       ctx.strokeStyle = grad;
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 1.45;
+      ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(st.x, st.y);
       ctx.lineTo(tailX, tailY);
       ctx.stroke();
+
+      ctx.globalAlpha = 0.9 * lifeRatio;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(st.x, st.y, 1.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
     }
   }
 
@@ -623,7 +645,7 @@ export class StarEngine {
     // 3. Render gentle floating whispers when tapping a blank star
     if (this.whispers.length > 0) {
       ctx.save();
-      ctx.font = 'italic 500 17px "Playfair Display", Georgia, serif';
+      ctx.font = '500 15px "Plus Jakarta Sans", -apple-system, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       for (const w of this.whispers) {
@@ -685,76 +707,104 @@ export class StarEngine {
     ctx.arc(0, 0, haloRadius, 0, Math.PI * 2);
     ctx.fill();
 
-    // 2. Vertical needle diffraction spike (slightly taller like natural lens stars in the JPG)
+    // 2. Vertical needle diffraction spike (soft luminous aura + razor-crisp pure-white inner filament)
     const vGrad = ctx.createLinearGradient(0, -spikeLengthV, 0, spikeLengthV);
     vGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
-    vGrad.addColorStop(0.35, spikeTint);
+    vGrad.addColorStop(0.34, spikeTint);
     vGrad.addColorStop(0.5, '#FFFFFF');
-    vGrad.addColorStop(0.65, spikeTint);
+    vGrad.addColorStop(0.66, spikeTint);
     vGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = vGrad;
     ctx.beginPath();
     ctx.moveTo(0, -spikeLengthV);
-    ctx.lineTo(1.45, 0);
+    ctx.lineTo(1.5, 0);
     ctx.lineTo(0, spikeLengthV);
-    ctx.lineTo(-1.45, 0);
+    ctx.lineTo(-1.5, 0);
     ctx.closePath();
     ctx.fill();
 
-    // 3. Horizontal needle diffraction spike
+    // Razor-sharp inner pure-white vertical core needle
+    ctx.fillStyle = '#FFFFFF';
+    ctx.globalAlpha = alpha * 0.92;
+    ctx.beginPath();
+    ctx.moveTo(0, -spikeLengthV * 0.78);
+    ctx.lineTo(0.55, 0);
+    ctx.lineTo(0, spikeLengthV * 0.78);
+    ctx.lineTo(-0.55, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // 3. Horizontal needle diffraction spike (soft outer + crisp inner core)
+    ctx.globalAlpha = alpha;
     const hGrad = ctx.createLinearGradient(-spikeLengthH, 0, spikeLengthH, 0);
     hGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
-    hGrad.addColorStop(0.35, spikeTint);
+    hGrad.addColorStop(0.34, spikeTint);
     hGrad.addColorStop(0.5, '#FFFFFF');
-    hGrad.addColorStop(0.65, spikeTint);
+    hGrad.addColorStop(0.66, spikeTint);
     hGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = hGrad;
     ctx.beginPath();
     ctx.moveTo(-spikeLengthH, 0);
-    ctx.lineTo(0, 1.3);
+    ctx.lineTo(0, 1.35);
     ctx.lineTo(spikeLengthH, 0);
-    ctx.lineTo(0, -1.3);
+    ctx.lineTo(0, -1.35);
     ctx.closePath();
     ctx.fill();
 
-    // 4. Subtle short diagonal micro-rays on memory stars
+    ctx.fillStyle = '#FFFFFF';
+    ctx.globalAlpha = alpha * 0.92;
+    ctx.beginPath();
+    ctx.moveTo(-spikeLengthH * 0.78, 0);
+    ctx.lineTo(0, 0.5);
+    ctx.lineTo(spikeLengthH * 0.78, 0);
+    ctx.lineTo(0, -0.5);
+    ctx.closePath();
+    ctx.fill();
+
+    // 4. Subtle crisp diagonal micro-rays on memory stars
     if (diagonalSpike > 0) {
       ctx.save();
       ctx.rotate(Math.PI / 4);
-      ctx.globalAlpha = alpha * 0.55;
+      ctx.globalAlpha = alpha * 0.6;
       const dGrad = ctx.createLinearGradient(0, -diagonalSpike, 0, diagonalSpike);
       dGrad.addColorStop(0, 'rgba(255, 246, 224, 0)');
-      dGrad.addColorStop(0.5, '#FFFDF6');
+      dGrad.addColorStop(0.5, '#FFFFFF');
       dGrad.addColorStop(1, 'rgba(255, 246, 224, 0)');
       ctx.fillStyle = dGrad;
       ctx.beginPath();
       ctx.moveTo(0, -diagonalSpike);
-      ctx.lineTo(0.85, 0);
+      ctx.lineTo(0.75, 0);
       ctx.lineTo(0, diagonalSpike);
-      ctx.lineTo(-0.85, 0);
+      ctx.lineTo(-0.75, 0);
       ctx.closePath();
       ctx.fill();
 
       ctx.rotate(Math.PI / 2);
       ctx.beginPath();
       ctx.moveTo(0, -diagonalSpike);
-      ctx.lineTo(0.85, 0);
+      ctx.lineTo(0.75, 0);
       ctx.lineTo(0, diagonalSpike);
-      ctx.lineTo(-0.85, 0);
+      ctx.lineTo(-0.75, 0);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
     }
 
-    // 5. Blazing white-hot pinpoint stellar core
+    // 5. Blazing crystal-sharp white-hot pinpoint stellar core
     ctx.globalAlpha = alpha;
     const core = ctx.createRadialGradient(0, 0, 0, 0, 0, coreRadius * 1.9);
     core.addColorStop(0, '#FFFFFF');
-    core.addColorStop(0.45, 'rgba(255, 252, 244, 0.92)');
+    core.addColorStop(0.42, 'rgba(255, 253, 246, 0.96)');
     core.addColorStop(1, 'rgba(255, 248, 228, 0)');
     ctx.fillStyle = core;
     ctx.beginPath();
     ctx.arc(0, 0, coreRadius * 1.9, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Specular diamond pinpoint center
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.max(1.25, coreRadius * 0.45), 0, Math.PI * 2);
     ctx.fill();
   }
 }

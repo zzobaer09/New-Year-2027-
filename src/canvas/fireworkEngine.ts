@@ -62,7 +62,7 @@ interface FireworkSpark {
   ty: Float32Array;
 }
 
-const SPARK_POOL_SIZE = 1400;
+const SPARK_POOL_SIZE = 1800;
 const MAX_TRAIL_POINTS = 18;
 
 const SHELL_ROTATION: FireworkShellType[] = [
@@ -738,37 +738,56 @@ export class FireworkEngine {
             const idx = (oldestIdx + k) % p.trailLen;
             ctx.lineTo(p.tx[idx], p.ty[idx]);
           }
-          ctx.globalAlpha = alpha * 0.9;
+          ctx.globalAlpha = alpha * 0.28;
           ctx.strokeStyle = p.color;
-          ctx.lineWidth = baseW * 0.85;
+          ctx.lineWidth = baseW * 1.7;
+          ctx.stroke();
+
+          ctx.globalAlpha = alpha * 0.95;
+          ctx.strokeStyle = '#FFFDF7';
+          ctx.lineWidth = baseW * 0.72;
           ctx.stroke();
         } else {
-          // Faint slender trailing smoke-ember tail (tail -> mid)
-          ctx.globalAlpha = alpha * 0.38;
+          // Slender ember tail (tail -> mid)
+          ctx.globalAlpha = alpha * 0.36;
           ctx.strokeStyle = p.color;
-          ctx.lineWidth = baseW * 0.68;
+          ctx.lineWidth = baseW * 0.65;
           ctx.beginPath();
           ctx.moveTo(tailX, tailY);
           ctx.lineTo(midX, midY);
           ctx.stroke();
 
-          // Bright incandescent leading streak (mid -> head)
-          ctx.globalAlpha = alpha * 0.95;
-          ctx.strokeStyle = progress < 0.24 ? '#FFFDF7' : p.color;
-          ctx.lineWidth = baseW;
+          // Soft colored bloom halo around the leading streak (mid -> head)
+          ctx.globalAlpha = alpha * 0.28;
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = baseW * 1.85;
           ctx.beginPath();
           ctx.moveTo(midX, midY);
           ctx.lineTo(p.x, p.y);
           ctx.stroke();
+
+          // Razor-crisp incandescent leading filament (mid -> head)
+          ctx.globalAlpha = alpha * 0.98;
+          ctx.strokeStyle = progress < 0.28 ? '#FFFFFF' : p.color;
+          ctx.lineWidth = Math.max(0.8, baseW * 0.85);
+          ctx.stroke();
         }
 
-        // Smooth luminous circular tip
-        const tipR = Math.max(0.9, p.size * (0.64 - 0.22 * progress));
+        // Crisp luminous tip + incandescent white-hot pinpoint center
+        const tipR = Math.max(0.95, p.size * (0.62 - 0.2 * progress));
         ctx.globalAlpha = alpha;
         ctx.fillStyle = p.tipColor;
         ctx.beginPath();
         ctx.arc(p.x, p.y, tipR, 0, Math.PI * 2);
         ctx.fill();
+
+        if (progress < 0.65) {
+          ctx.globalAlpha = alpha * 0.92;
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, Math.max(0.55, tipR * 0.48), 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
       // 4. Soft open-water lake reflections (strictly over water, never over the bank or trees)
@@ -841,26 +860,28 @@ export class FireworkEngine {
       ctx.fill();
     }
 
-    // Soft tapered rippling water shimmer glints (no sharp pixel blocks)
+    // Crisp tapered rippling water shimmer glints across open water
     ctx.lineCap = 'round';
-    for (let i = 0; i < SPARK_POOL_SIZE; i += 7) {
+    for (let i = 0; i < SPARK_POOL_SIZE; i += 6) {
       const p = this.sparks[i];
       if (!p.active || p.y >= lakeY || p.x < waterLeft || p.x > waterRight) continue;
       const progress = p.age / p.life;
-      const alpha = (1 - progress * progress) * 0.22;
-      if (alpha <= 0.03) continue;
-
       const distAbove = lakeY - p.y;
       const mirrorY = lakeY + distAbove * 0.24;
       if (mirrorY > this.height) continue;
 
-      const rippleX = Math.sin(this.elapsedSec * 8 + mirrorY * 0.14 + i) * 4;
+      const depthFade = Math.max(0.25, 1 - (mirrorY - lakeY) / Math.max(1, lakeH));
+      const alpha = (1 - progress * progress) * 0.28 * depthFade;
+      if (alpha <= 0.03) continue;
+
+      const rippleX = Math.sin(this.elapsedSec * 8.5 + mirrorY * 0.16 + i) * 3.5;
+      const halfSpan = 2.6 + (1 - depthFade) * 3.2;
       ctx.globalAlpha = alpha;
       ctx.strokeStyle = p.color;
-      ctx.lineWidth = Math.max(1.2, p.size * 0.75);
+      ctx.lineWidth = Math.max(0.95, p.size * 0.58);
       ctx.beginPath();
-      ctx.moveTo(p.x + rippleX - 3, mirrorY);
-      ctx.lineTo(p.x + rippleX + 3, mirrorY);
+      ctx.moveTo(p.x + rippleX - halfSpan, mirrorY);
+      ctx.lineTo(p.x + rippleX + halfSpan, mirrorY);
       ctx.stroke();
     }
 
@@ -873,7 +894,6 @@ export class FireworkEngine {
     const headlineSize = isNarrow
       ? Math.max(38, Math.round(this.width * 0.108))
       : Math.min(76, Math.round(this.width * 0.058));
-    const subSize = isNarrow ? 15 : 19;
     const centerY = this.height * 0.44;
     const riseOffset = (1 - wishAlpha) * 14;
 
@@ -899,31 +919,17 @@ export class FireworkEngine {
     ctx.arc(this.width / 2, centerY + riseOffset, haloR, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.font = `500 ${headlineSize}px "Playfair Display", Georgia, serif`;
+    ctx.font = `500 ${headlineSize}px "Source Serif 4", Georgia, serif`;
     ctx.fillStyle = `rgba(244, 201, 122, ${0.32 * shimmer})`;
     ctx.fillText('Happy New Year', this.width / 2, centerY + riseOffset - headlineSize * 0.44 + 2.5);
     ctx.fillStyle = '#FFF7E8';
     ctx.fillText('Happy New Year', this.width / 2, centerY + riseOffset - headlineSize * 0.44);
 
-    ctx.font = `600 ${Math.round(headlineSize * 1.08)}px "Playfair Display", Georgia, serif`;
+    ctx.font = `600 ${Math.round(headlineSize * 1.08)}px "Source Serif 4", Georgia, serif`;
     ctx.fillStyle = `rgba(244, 201, 122, ${0.34 * shimmer})`;
     ctx.fillText('2027', this.width / 2, centerY + riseOffset + headlineSize * 0.54 + 3);
     ctx.fillStyle = '#F6CE82';
     ctx.fillText('2027', this.width / 2, centerY + riseOffset + headlineSize * 0.54);
-
-    ctx.font = `italic 400 ${subSize}px "Lora", Georgia, serif`;
-    ctx.fillStyle = 'rgba(5, 8, 20, 0.78)';
-    ctx.fillText(
-      'Make a wish beneath the midnight sky',
-      this.width / 2,
-      centerY + riseOffset + headlineSize * 1.32 + 1.5,
-    );
-    ctx.fillStyle = 'rgba(247, 242, 232, 0.94)';
-    ctx.fillText(
-      'Make a wish beneath the midnight sky',
-      this.width / 2,
-      centerY + riseOffset + headlineSize * 1.32,
-    );
 
     ctx.restore();
   }

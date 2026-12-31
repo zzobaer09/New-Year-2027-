@@ -53,9 +53,9 @@ export function HowToPlayModal({ isMidGame, onStartOrClose }: HowToPlayModalProp
             type="button"
             onClick={onStartOrClose}
             aria-label="Close instructions"
-            className="absolute right-3.5 top-3.5 short-landscape:right-2.5 short-landscape:top-2.5 flex h-11 w-11 items-center justify-center rounded-full text-[#C7BFAE] transition-colors hover:bg-[#F7F2E8]/10 hover:text-[#F7F2E8] cursor-pointer"
+            className="absolute right-3 top-3 short-landscape:right-2.5 short-landscape:top-2.5 flex h-8 w-8 items-center justify-center rounded-full text-[#C7BFAE] transition-colors hover:bg-[#F7F2E8]/10 hover:text-[#F7F2E8] cursor-pointer"
           >
-            <X className="h-5 w-5" aria-hidden="true" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         )}
 
@@ -93,12 +93,12 @@ export function HowToPlayModal({ isMidGame, onStartOrClose }: HowToPlayModalProp
           ))}
         </ol>
 
-        <div className="mt-8 short-landscape:mt-4 flex justify-center">
+        <div className="mt-6 short-landscape:mt-3.5 flex justify-center">
           <button
             type="button"
             data-start="true"
             onClick={onStartOrClose}
-            className="w-full short-landscape:w-auto short-landscape:min-w-[230px] min-h-[48px] short-landscape:min-h-[44px] px-7 py-3 short-landscape:py-2 rounded-full bg-[#F4C97A] text-[#111014] text-sm font-semibold tracking-[0.02em] transition-colors duration-150 hover:bg-[#F7D799] active:scale-[0.98] whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center justify-center px-5 py-2 rounded-full bg-[#F4C97A] text-[#111014] text-xs sm:text-[13px] font-semibold tracking-[0.02em] transition-colors duration-150 hover:bg-[#F7D799] active:scale-[0.97] whitespace-nowrap cursor-pointer"
           >
             {isMidGame ? 'Back to the Sky' : 'Start Catching Stars'}
           </button>
