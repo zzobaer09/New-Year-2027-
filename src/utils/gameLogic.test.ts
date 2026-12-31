@@ -8,6 +8,7 @@ import {
   getMemoryStarProbability,
   pickTargetActiveStars,
 } from '../canvas/starMath';
+import { CONFIG } from '../config';
 import { BGM_TRACK, BGM_TRACK_URL } from '../data/audio';
 import { MEMORIES, USE_PLACEHOLDERS } from '../data/memories';
 import { AudioManager } from '../services/audioManager';
@@ -472,6 +473,11 @@ test('target timestamp resolves 10s test countdown, post-timer arrival, and real
   assert.equal(parseCountdownOverrideSeconds('?countdownSec=0'), 0);
   assert.equal(parseCountdownOverrideSeconds('?countdownSec=-5'), null);
   assert.equal(parseCountdownOverrideSeconds(''), null);
+});
+
+test('live New Year 2027 countdown config targets January 1, 2027 00:00 UTC+6 with no test override', () => {
+  assert.equal(CONFIG.TEST_COUNTDOWN_SECONDS, null);
+  assert.equal(CONFIG.TARGET_DATE_ISO, '2027-01-01T00:00:00+06:00');
 });
 
 test('AudioManager.beginWithMusic always clears muted state and prepares audible playback', () => {

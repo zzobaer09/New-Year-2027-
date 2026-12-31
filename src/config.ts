@@ -6,8 +6,8 @@ export const CONFIG = {
   // Target midnight: January 1, 2027, 00:00:00 UTC+6 (Bangladesh Standard Time)
   TARGET_DATE_ISO: '2027-01-01T00:00:00+06:00',
 
-  // Temporary countdown test override in seconds (set to null to use TARGET_DATE_ISO)
-  TEST_COUNTDOWN_SECONDS: 10 as number | null,
+  // Live New Year 2027 countdown (set a number of seconds only for temporary testing)
+  TEST_COUNTDOWN_SECONDS: null as number | null,
 
   // Main background photograph (crystal-clear 4K UHD 3840x2160 4:4:4 from the 10.8K master, with original fallback)
   BACKGROUND_IMAGE_URL: '/assets/midnight_lake_bg.jpg',
