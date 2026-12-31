@@ -1,4 +1,4 @@
-import { HelpCircle, Maximize2, Minimize2, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { HelpCircle, Maximize2, Minimize2, Sparkles, Volume2, VolumeX } from './Icons';
 import type { AppStage } from '../state/gameState';
 
 interface ControlsHUDProps {

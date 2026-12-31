@@ -1,4 +1,4 @@
-import { Sparkles } from 'lucide-react';
+import { Sparkles } from './Icons';
 import { formatTwoDigits, type CountdownParts } from '../utils/countdown';
 
 interface CountdownHUDProps {

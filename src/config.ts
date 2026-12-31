@@ -9,10 +9,9 @@ export const CONFIG = {
   // Live New Year 2027 countdown (set a number of seconds only for temporary testing)
   TEST_COUNTDOWN_SECONDS: null as number | null,
 
-  // Main background photograph (crystal-clear 4K UHD 3840x2160 4:4:4 from the 10.8K master, with original fallback)
+  // Main background photograph (crystal-clear 4K UHD 3840x2160 4:4:4)
   BACKGROUND_IMAGE_URL: '/assets/midnight_lake_bg.jpg',
-  BACKGROUND_IMAGE_FALLBACK_URL:
-    '/assets/aistudio/Generated_Image_December_30__2026_-_8_43PM_ac5cbdd9.jpg',
+  BACKGROUND_IMAGE_FALLBACK_URL: '',
 
   // Normalized landmarks in the background image (0..1) for accurate framing, moon avoidance, and lake reflections
   BG_LAKE_HORIZON_RATIO: 0.822,

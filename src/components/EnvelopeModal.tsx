@@ -1,4 +1,4 @@
-import { Sparkles, X } from 'lucide-react';
+import { Sparkles, X } from './Icons';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ENVELOPE_LETTER, PUBLIC_CARD, SECRET_UNLOCK } from '../data/letter';
 import type { MemoryPhoto } from '../data/memories';

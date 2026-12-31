@@ -1,4 +1,4 @@
-import { Shield } from 'lucide-react';
+import { Shield } from './Icons';
 import { useEffect, useRef, useState } from 'react';
 import type { MemoryPhoto } from '../data/memories';
 import {
