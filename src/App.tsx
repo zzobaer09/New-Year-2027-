@@ -13,12 +13,13 @@ import { AudioManager } from './services/audioManager';
 import { PhotoLoader } from './services/photoLoader';
 import {
   getStageAfterIntro,
+  parseCountdownOverrideSeconds,
   parseFireworksDurationOverride,
   parseInitialStageFromSearch,
   stageToBodyState,
   type AppStage,
 } from './state/gameState';
-import { getCountdownParts, hasReachedTarget } from './utils/countdown';
+import { getCountdownParts, hasReachedTarget, resolveTargetTimestampMs } from './utils/countdown';
 import {
   exitImmersiveFullscreen,
   getOrientationKey,
@@ -31,17 +32,30 @@ import {
 } from './utils/fullscreen';
 import { detectCoarsePointer, shouldRequireLandscape } from './utils/orientation';
 
-const TARGET_TIMESTAMP_MS = new Date(CONFIG.TARGET_DATE_ISO).getTime();
-
 function computeRequiresLandscape(): boolean {
   if (typeof window === 'undefined') return false;
   return shouldRequireLandscape(window.innerWidth, window.innerHeight, detectCoarsePointer());
 }
 
 export default function App() {
+  const countdownOverrideSec = useMemo<number | null>(() => {
+    if (typeof window === 'undefined') return CONFIG.TEST_COUNTDOWN_SECONDS;
+    const fromQuery = parseCountdownOverrideSeconds(window.location.search);
+    return fromQuery !== null ? fromQuery : CONFIG.TEST_COUNTDOWN_SECONDS;
+  }, []);
+
+  const [targetTimestampMs, setTargetTimestampMs] = useState<number>(() =>
+    resolveTargetTimestampMs(Date.now(), CONFIG.TARGET_DATE_ISO, countdownOverrideSec),
+  );
+
   const initialStage = useMemo<AppStage>(() => {
     if (typeof window === 'undefined') return 'INTRO';
-    return parseInitialStageFromSearch(window.location.search) ?? 'INTRO';
+    const parsed = parseInitialStageFromSearch(window.location.search);
+    if (parsed === 'COUNTDOWN' && hasReachedTarget(Date.now(), targetTimestampMs)) {
+      return 'FIREWORKS';
+    }
+    return parsed ?? 'INTRO';
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const fireworksDurationMs = useMemo<number>(() => {
@@ -232,14 +246,21 @@ export default function App() {
     audioRef.current?.startBgm();
 
     const currentMs = Date.now();
-    const nextStage = getStageAfterIntro(currentMs, TARGET_TIMESTAMP_MS);
+    const effectiveTargetMs = resolveTargetTimestampMs(
+      currentMs,
+      CONFIG.TARGET_DATE_ISO,
+      countdownOverrideSec,
+    );
+    setTargetTimestampMs(effectiveTargetMs);
+
+    const nextStage = getStageAfterIntro(currentMs, effectiveTargetMs);
     if (nextStage === 'FIREWORKS') {
       startFireworks('HOW_TO_PLAY');
     } else {
       setNowMs(currentMs);
       setStage('COUNTDOWN');
     }
-  }, [requiresLandscape, startFireworks]);
+  }, [requiresLandscape, countdownOverrideSec, startFireworks]);
 
   useEffect(() => {
     if (stage !== 'INTRO' || requiresLandscape) return;
@@ -259,15 +280,15 @@ export default function App() {
     const tick = () => {
       const current = Date.now();
       setNowMs(current);
-      if (hasReachedTarget(current, TARGET_TIMESTAMP_MS)) {
+      if (hasReachedTarget(current, targetTimestampMs)) {
         startFireworks('HOW_TO_PLAY');
       }
     };
 
     tick();
-    const interval = window.setInterval(tick, 250);
+    const interval = window.setInterval(tick, 200);
     return () => window.clearInterval(interval);
-  }, [stage, requiresLandscape, startFireworks]);
+  }, [stage, requiresLandscape, targetTimestampMs, startFireworks]);
 
   useEffect(() => {
     if (stage !== 'FIREWORKS') return;
@@ -392,8 +413,8 @@ export default function App() {
   }, [stage, startFireworks]);
 
   const countdown = useMemo(
-    () => getCountdownParts(nowMs, TARGET_TIMESTAMP_MS),
-    [nowMs],
+    () => getCountdownParts(nowMs, targetTimestampMs),
+    [nowMs, targetTimestampMs],
   );
 
   const gamePaused = requiresLandscape || Boolean(activeMemory) || helpModalOpen;
@@ -441,13 +462,8 @@ export default function App() {
           {/* Stage 1: Intro & Mobile Audio Unlock */}
           {stage === 'INTRO' && <IntroOverlay onEnter={handleEnterApp} />}
 
-          {/* Stage 2: Live Countdown to 2027 */}
-          {stage === 'COUNTDOWN' && (
-            <CountdownHUD
-              countdown={countdown}
-              onLaunchFireworks={() => startFireworks('HOW_TO_PLAY')}
-            />
-          )}
+          {/* Stage 2: Live Countdown to 2027 (auto-launches fireworks when timer reaches 0) */}
+          {stage === 'COUNTDOWN' && <CountdownHUD countdown={countdown} />}
 
           {/* Stage 4: Compact How to Play Popup (also reachable mid-game via ?) */}
           {(stage === 'HOW_TO_PLAY' || helpModalOpen) && (

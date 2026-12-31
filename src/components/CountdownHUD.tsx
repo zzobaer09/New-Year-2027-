@@ -1,12 +1,10 @@
-import { Sparkles } from 'lucide-react';
 import { formatTwoDigits, type CountdownParts } from '../utils/countdown';
 
 interface CountdownHUDProps {
   countdown: CountdownParts;
-  onLaunchFireworks: () => void;
 }
 
-export function CountdownHUD({ countdown, onLaunchFireworks }: CountdownHUDProps) {
+export function CountdownHUD({ countdown }: CountdownHUDProps) {
   const units = [
     { label: 'Days', value: formatTwoDigits(countdown.days) },
     { label: 'Hours', value: formatTwoDigits(countdown.hours) },
@@ -52,15 +50,6 @@ export function CountdownHUD({ countdown, onLaunchFireworks }: CountdownHUDProps
         <p className="mt-8 short-landscape:mt-3.5 text-xs sm:text-[13px] short-landscape:text-[11.5px] text-[#AEA79B] tracking-[0.03em]">
           January 1, 2027 · 00:00 UTC+6
         </p>
-
-        <button
-          type="button"
-          onClick={onLaunchFireworks}
-          className="pointer-events-auto mt-9 short-landscape:mt-4 inline-flex items-center justify-center gap-2 min-h-[48px] short-landscape:min-h-[44px] px-7 py-3 short-landscape:py-2 rounded-full bg-[#F4C97A] text-[#111014] text-sm font-semibold tracking-[0.02em] shadow-[0_8px_28px_rgba(244,201,122,0.28)] transition-transform duration-150 hover:bg-[#F7D799] active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>Launch Fireworks</span>
-        </button>
 
         <p className="mt-5 short-landscape:mt-2.5 text-xs short-landscape:text-[11px] text-[#9C9589]">
           Enjoy the quiet sky — the stars will awaken at midnight.

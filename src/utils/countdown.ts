@@ -11,6 +11,20 @@ export function hasReachedTarget(nowMs: number, targetMs: number): boolean {
   return nowMs >= targetMs;
 }
 
+export function resolveTargetTimestampMs(
+  nowMs: number,
+  targetDateIso: string,
+  testCountdownSeconds?: number | null,
+): number {
+  if (typeof testCountdownSeconds === 'number') {
+    if (testCountdownSeconds <= 0) {
+      return nowMs;
+    }
+    return nowMs + Math.round(testCountdownSeconds * 1000);
+  }
+  return new Date(targetDateIso).getTime();
+}
+
 export function getCountdownParts(nowMs: number, targetMs: number): CountdownParts {
   const diff = Math.max(0, targetMs - nowMs);
   if (diff <= 0) {

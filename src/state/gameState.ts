@@ -57,6 +57,20 @@ export function parseFireworksDurationOverride(search: string): number | null {
   return Math.round(parsed);
 }
 
+/**
+ * Optional query override `?countdownSec=0` (simulate after-midnight arrival)
+ * or `?countdownSec=10` (short countdown verification).
+ */
+export function parseCountdownOverrideSeconds(search: string): number | null {
+  if (!search) return null;
+  const params = new URLSearchParams(search);
+  const raw = params.get('countdownSec');
+  if (raw === null || raw.trim() === '') return null;
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed < 0 || parsed > 86400) return null;
+  return parsed;
+}
+
 export function isSecretAnswerMatch(input: string, acceptedAnswers: readonly string[]): boolean {
   const normalized = input.trim().toLowerCase().replace(/\s+/g, ' ');
   if (!normalized) return false;

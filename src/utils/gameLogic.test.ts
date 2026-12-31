@@ -14,10 +14,16 @@ import { getPreloadWindow, shuffleIndices } from '../services/photoLoader';
 import {
   getStageAfterIntro,
   isSecretAnswerMatch,
+  parseCountdownOverrideSeconds,
   parseFireworksDurationOverride,
   parseInitialStageFromSearch,
 } from '../state/gameState';
-import { formatTwoDigits, getCountdownParts, hasReachedTarget } from './countdown';
+import {
+  formatTwoDigits,
+  getCountdownParts,
+  hasReachedTarget,
+  resolveTargetTimestampMs,
+} from './countdown';
 import { shouldTriggerRotationFullscreen } from './fullscreen';
 import { shouldDismissModalOnBackdropClick } from './modalDismiss';
 import { shouldRequireLandscape } from './orientation';
@@ -307,4 +313,22 @@ test('all 30 memory entries use the real uploaded /photos/01.jpg..30.jpg files',
     const num = String(idx + 1).padStart(2, '0');
     assert.equal(memory.url, `/photos/${num}.jpg`);
   });
+});
+
+test('target timestamp resolves 10s test countdown, post-timer arrival, and real ISO midnight', () => {
+  const now = 1_700_000_000_000;
+  const iso = '2027-01-01T00:00:00+06:00';
+
+  assert.equal(resolveTargetTimestampMs(now, iso, 10), now + 10_000);
+  assert.equal(resolveTargetTimestampMs(now, iso, 0), now);
+  assert.equal(resolveTargetTimestampMs(now, iso, null), new Date(iso).getTime());
+
+  // When visiting after timer ends (or 0s override), app skips countdown straight to FIREWORKS
+  const pastTarget = resolveTargetTimestampMs(now, iso, 0);
+  assert.equal(getStageAfterIntro(now, pastTarget), 'FIREWORKS');
+
+  assert.equal(parseCountdownOverrideSeconds('?countdownSec=10'), 10);
+  assert.equal(parseCountdownOverrideSeconds('?countdownSec=0'), 0);
+  assert.equal(parseCountdownOverrideSeconds('?countdownSec=-5'), null);
+  assert.equal(parseCountdownOverrideSeconds(''), null);
 });

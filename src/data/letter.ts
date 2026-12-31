@@ -9,14 +9,14 @@ export const ENVELOPE_LETTER = {
   envelopePrompt: 'Tap the wax seal to open',
 
   // Inside the opened keepsake letter (edit these freely!)
-  title: 'Happy New Year 2027, [Her Name]',
+  title: 'Happy New Year, my love, Mowmita Naz 🐈,',
   paragraphs: [
-    'Thank you for turning an ordinary year into something I will always want to remember. Looking back through these thirty moments, every single quiet laugh, late-night conversation, and rainy afternoon feels brighter because you were there.',
-    '[Add a second personal paragraph here — a favorite inside joke, the little things you admire most about her, or a specific moment from 2026 that meant the world to you.]',
-    'As midnight settles over us and 2027 begins, my wish is simple: more unhurried mornings, more spontaneous detours, more skies worth stopping for, and many more memories to catch together.',
+    'So many things happened in my life last year, but you were the best part of all of it. We laughed together, cried together, enjoyed unforgettable moments, and stood by each other through the hard times. 2026 was the most meaningful year of my life. We visited so many places together—my favourites were kayaking at Diyabari (sorry, I forgot to add those pictures 😐), House of Ramen, and Beribadh. Which one was yours?',
+    "It's a little sad to say goodbye to 2026 when it holds so many beautiful memories, but now we get to welcome 2027 and make it even more amazing together. I hope this year brings success and happiness to both of us.",
+    'Lastly, you are the sweetest and most beautiful girl I have ever met, and I love you so much 💘. Wishing you a truly wonderful 2027. May Allah always bless us both.',
   ],
-  signOff: 'Always yours,',
-  senderName: '[Your Name]',
+  signOff: 'Yours,',
+  senderName: 'Fox 🦊',
   date: 'January 1, 2027',
 };
 

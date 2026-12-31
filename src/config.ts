@@ -6,6 +6,9 @@ export const CONFIG = {
   // Target midnight: January 1, 2027, 00:00:00 UTC+6 (Bangladesh Standard Time)
   TARGET_DATE_ISO: '2027-01-01T00:00:00+06:00',
 
+  // Temporary countdown test override in seconds (set to null to use TARGET_DATE_ISO)
+  TEST_COUNTDOWN_SECONDS: 10 as number | null,
+
   // Main background photograph (web-optimized 2560x1440 from user's attached JPG, with original fallback)
   BACKGROUND_IMAGE_URL: '/assets/midnight_lake_bg.jpg',
   BACKGROUND_IMAGE_FALLBACK_URL:
