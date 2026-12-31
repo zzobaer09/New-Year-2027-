@@ -359,12 +359,12 @@ export function EnvelopeModal({
                 onClick={(e) => e.stopPropagation()}
                 className="relative rounded-[18px] sm:rounded-[22px] short-landscape:rounded-[14px] bg-[#F7EFE0] p-2 sm:p-3 short-landscape:p-1.5 shadow-2xl cursor-default"
               >
-                <div className="h-[min(68dvh,470px)] short-landscape:h-[min(64dvh,235px)] max-w-[78vw] aspect-[3/4] overflow-hidden rounded-[12px] sm:rounded-[15px] short-landscape:rounded-[10px] bg-[#12182D]">
+                <div className="overflow-hidden rounded-[12px] sm:rounded-[15px] short-landscape:rounded-[10px] bg-[#12182D]">
                   <img
                     src={selectedGalleryMemory.url}
                     alt={`Memory ${selectedGalleryMemory.id}`}
                     referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover block"
+                    className="block max-h-[min(68dvh,480px)] short-landscape:max-h-[min(66dvh,245px)] max-w-[min(84vw,640px)] short-landscape:max-w-[72vw] w-auto h-auto object-contain"
                   />
                 </div>
               </div>

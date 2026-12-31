@@ -41,6 +41,7 @@ export function SkyCanvas({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const starEngineRef = useRef<StarEngine | null>(null);
   const fireworkEngineRef = useRef<FireworkEngine | null>(null);
+  const suppressNextTouchEndRef = useRef<boolean>(false);
 
   const stageRef = useRef<AppStage>(stage);
   const pausedRef = useRef<boolean>(gamePaused);
@@ -230,9 +231,24 @@ export function SkyCanvas({
 
     rafId = window.requestAnimationFrame(frame);
 
+    const onTouchEnd = (event: TouchEvent) => {
+      if (!suppressNextTouchEndRef.current) return;
+      suppressNextTouchEndRef.current = false;
+      if (event.cancelable) {
+        event.preventDefault();
+      }
+    };
+    const onTouchCancel = () => {
+      suppressNextTouchEndRef.current = false;
+    };
+    canvas.addEventListener('touchend', onTouchEnd, { passive: false });
+    canvas.addEventListener('touchcancel', onTouchCancel);
+
     return () => {
       window.cancelAnimationFrame(rafId);
       ro.disconnect();
+      canvas.removeEventListener('touchend', onTouchEnd);
+      canvas.removeEventListener('touchcancel', onTouchCancel);
       starEngineRef.current = null;
       fireworkEngineRef.current = null;
     };
@@ -255,6 +271,9 @@ export function SkyCanvas({
 
     const hit = starEngineRef.current?.handleTap(x, y, e.pointerType === 'touch');
     if (hit === 'memory') {
+      if (e.pointerType === 'touch') {
+        suppressNextTouchEndRef.current = true;
+      }
       callbacksRef.current.onMemoryStarHit();
     } else if (hit === 'decoy') {
       callbacksRef.current.onDecoyStarHit();

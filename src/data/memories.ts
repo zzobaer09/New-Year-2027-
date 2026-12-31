@@ -27,7 +27,7 @@ export interface MemoryPhoto {
  * you only upload 10 real photos first, the remaining 20 still look lovely!
  * ============================================================================
  */
-export const USE_PLACEHOLDERS = true;
+export const USE_PLACEHOLDERS = false;
 
 interface MemoryEntry {
   id: number;

@@ -9,6 +9,7 @@ import {
   pickTargetActiveStars,
 } from '../canvas/starMath';
 import { BGM_TRACK, BGM_TRACK_URL } from '../data/audio';
+import { MEMORIES, USE_PLACEHOLDERS } from '../data/memories';
 import { getPreloadWindow, shuffleIndices } from '../services/photoLoader';
 import {
   getStageAfterIntro,
@@ -18,6 +19,7 @@ import {
 } from '../state/gameState';
 import { formatTwoDigits, getCountdownParts, hasReachedTarget } from './countdown';
 import { shouldTriggerRotationFullscreen } from './fullscreen';
+import { shouldDismissModalOnBackdropClick } from './modalDismiss';
 import { shouldRequireLandscape } from './orientation';
 
 test('countdown math breaks remaining milliseconds into days/hours/minutes/seconds', () => {
@@ -228,4 +230,81 @@ test('rotation fullscreen re-entry triggers on portrait->landscape and 180deg la
     }),
     false,
   );
+});
+
+test('photo modal backdrop ignores mobile ghost clicks from opening tap and closes on fresh outside taps', () => {
+  // Mobile synthetic click right after pointerdown on canvas opened the modal -> must NOT dismiss
+  assert.equal(
+    shouldDismissModalOnBackdropClick({
+      isBackdropTarget: true,
+      startedOnBackdrop: false,
+      elapsedSinceMountMs: 65,
+      clickDetail: 1,
+    }),
+    false,
+  );
+
+  // Even a delayed 300ms ghost click with detail 0 -> must NOT dismiss
+  assert.equal(
+    shouldDismissModalOnBackdropClick({
+      isBackdropTarget: true,
+      startedOnBackdrop: false,
+      elapsedSinceMountMs: 320,
+      clickDetail: 0,
+    }),
+    false,
+  );
+
+  // User presses inside the photo card and releases on backdrop -> must NOT dismiss
+  assert.equal(
+    shouldDismissModalOnBackdropClick({
+      isBackdropTarget: true,
+      startedOnBackdrop: false,
+      elapsedSinceMountMs: 1200,
+      clickDetail: 1,
+    }),
+    false,
+  );
+
+  // User taps/clicks inside the photo card itself -> must NOT dismiss
+  assert.equal(
+    shouldDismissModalOnBackdropClick({
+      isBackdropTarget: false,
+      startedOnBackdrop: true,
+      elapsedSinceMountMs: 1200,
+      clickDetail: 1,
+    }),
+    false,
+  );
+
+  // Fresh tap/click that starts on the backdrop outside the card -> dismisses immediately
+  assert.equal(
+    shouldDismissModalOnBackdropClick({
+      isBackdropTarget: true,
+      startedOnBackdrop: true,
+      elapsedSinceMountMs: 90,
+      clickDetail: 1,
+    }),
+    true,
+  );
+
+  // Keyboard / screen-reader synthesized click after mount grace -> dismisses
+  assert.equal(
+    shouldDismissModalOnBackdropClick({
+      isBackdropTarget: true,
+      startedOnBackdrop: false,
+      elapsedSinceMountMs: 600,
+      clickDetail: 0,
+    }),
+    true,
+  );
+});
+
+test('all 30 memory entries use the real uploaded /photos/01.jpg..30.jpg files', () => {
+  assert.equal(USE_PLACEHOLDERS, false);
+  assert.equal(MEMORIES.length, 30);
+  MEMORIES.forEach((memory, idx) => {
+    const num = String(idx + 1).padStart(2, '0');
+    assert.equal(memory.url, `/photos/${num}.jpg`);
+  });
 });
