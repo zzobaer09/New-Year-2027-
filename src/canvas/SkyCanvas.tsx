@@ -132,9 +132,10 @@ export function SkyCanvas({
       const rect = canvas.getBoundingClientRect();
       cssW = Math.max(1, Math.round(rect.width));
       cssH = Math.max(1, Math.round(rect.height));
+      // Honor full HiDPI / Retina displays (up to 3x, capped at 3840px backing edge for 4K clarity)
       const rawDpr = Math.min(window.devicePixelRatio || 1, 3);
       const maxEdge = Math.max(cssW, cssH);
-      const dpr = maxEdge * rawDpr > 4096 ? 4096 / maxEdge : rawDpr;
+      const dpr = maxEdge * rawDpr > 3840 ? 3840 / maxEdge : rawDpr;
       const pixelW = Math.max(1, Math.round(cssW * dpr));
       const pixelH = Math.max(1, Math.round(cssH * dpr));
       const scaleX = pixelW / cssW;

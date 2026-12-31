@@ -25,6 +25,20 @@ import {
   hasReachedTarget,
   resolveTargetTimestampMs,
 } from './countdown';
+import crypto from 'node:crypto';
+import path from 'node:path';
+import {
+  SlidingWindowRateLimiter,
+  isAllowedMediaRequest,
+  parseAllowedPhotoId,
+  resolveConfinedPhotoPath,
+  signMediaToken,
+  verifyMediaToken,
+} from '../server/mediaSecurity';
+import {
+  isScreenshotShortcut,
+  shouldBlockProtectedShortcut,
+} from './contentProtection';
 import { shouldTriggerRotationFullscreen } from './fullscreen';
 import { shouldDismissModalOnBackdropClick } from './modalDismiss';
 import { shouldRequireLandscape } from './orientation';
@@ -307,13 +321,139 @@ test('photo modal backdrop ignores mobile ghost clicks from opening tap and clos
   );
 });
 
-test('all 30 memory entries use the real uploaded /photos/01.jpg..30.jpg files', () => {
+test('all 30 memory entries route through the protected /api/media/photo/:id endpoint', () => {
   assert.equal(USE_PLACEHOLDERS, false);
   assert.equal(MEMORIES.length, 30);
   MEMORIES.forEach((memory, idx) => {
-    const num = String(idx + 1).padStart(2, '0');
-    assert.equal(memory.url, `/photos/${num}.jpg`);
+    assert.equal(memory.url, `/api/media/photo/${idx + 1}`);
   });
+});
+
+test('media photo ID parser and path confinement reject traversal and out-of-range inputs', () => {
+  assert.equal(parseAllowedPhotoId('1'), 1);
+  assert.equal(parseAllowedPhotoId('30'), 30);
+  assert.equal(parseAllowedPhotoId('0'), null);
+  assert.equal(parseAllowedPhotoId('31'), null);
+  assert.equal(parseAllowedPhotoId('01'), null);
+  assert.equal(parseAllowedPhotoId('../secret'), null);
+  assert.equal(parseAllowedPhotoId('1.jpg'), null);
+  assert.equal(parseAllowedPhotoId('%2e%2e'), null);
+
+  const baseDir = path.resolve('/tmp/test_private_photos');
+  const resolved = resolveConfinedPhotoPath(baseDir, 7);
+  assert.equal(resolved, path.join(baseDir, '07.jpg'));
+  assert.equal(resolveConfinedPhotoPath(baseDir, 0), null);
+  assert.equal(resolveConfinedPhotoPath(baseDir, 99), null);
+});
+
+test('signed media tokens verify valid signatures and reject tampering, wrong secret, or expiry', () => {
+  const secret = crypto.randomBytes(32);
+  const otherSecret = crypto.randomBytes(32);
+  const now = 1_700_000_000_000;
+
+  const token = signMediaToken(secret, now, 60_000);
+  assert.equal(verifyMediaToken(token, secret, now + 5_000), true);
+  assert.equal(verifyMediaToken(token, secret, now + 60_001), false);
+  assert.equal(verifyMediaToken(token, otherSecret, now + 5_000), false);
+  assert.equal(verifyMediaToken(`${token}tampered`, secret, now + 5_000), false);
+  assert.equal(verifyMediaToken('', secret, now), false);
+});
+
+test('media request guard blocks direct navigation, hotlink img tags, missing headers, and cross-site requests', () => {
+  assert.equal(
+    isAllowedMediaRequest({
+      'x-requested-with': 'MidnightSky',
+      'sec-fetch-mode': 'cors',
+      'sec-fetch-dest': 'empty',
+      'sec-fetch-site': 'same-origin',
+      origin: 'https://example.app',
+      host: 'example.app',
+    }).allowed,
+    true,
+  );
+
+  // Direct browser navigation ("Open image in new tab")
+  assert.equal(
+    isAllowedMediaRequest({
+      'sec-fetch-mode': 'navigate',
+      'sec-fetch-dest': 'document',
+    }).allowed,
+    false,
+  );
+
+  // Direct <img src> hotlink even if header spoofed
+  assert.equal(
+    isAllowedMediaRequest({
+      'x-requested-with': 'MidnightSky',
+      'sec-fetch-dest': 'image',
+    }).allowed,
+    false,
+  );
+
+  // Cross-site request
+  assert.equal(
+    isAllowedMediaRequest({
+      'x-requested-with': 'MidnightSky',
+      'sec-fetch-site': 'cross-site',
+    }).allowed,
+    false,
+  );
+
+  // Mismatched Origin
+  assert.equal(
+    isAllowedMediaRequest({
+      'x-requested-with': 'MidnightSky',
+      origin: 'https://evil.example',
+      host: 'example.app',
+    }).allowed,
+    false,
+  );
+});
+
+test('sliding window rate limiter throttles burst scraping and resets after window', () => {
+  const limiter = new SlidingWindowRateLimiter(3, 10_000);
+  assert.equal(limiter.allow('1.2.3.4', 1000), true);
+  assert.equal(limiter.allow('1.2.3.4', 2000), true);
+  assert.equal(limiter.allow('1.2.3.4', 3000), true);
+  assert.equal(limiter.allow('1.2.3.4', 4000), false);
+  assert.equal(limiter.allow('1.2.3.4', 11_001), true);
+});
+
+test('content protection blocks save, print, DevTools, and screenshot shortcuts while preserving inputs', () => {
+  assert.equal(isScreenshotShortcut({ key: 'PrintScreen' }), true);
+  assert.equal(isScreenshotShortcut({ key: '4', metaKey: true, shiftKey: true }), true);
+  assert.equal(isScreenshotShortcut({ key: 'S', metaKey: true, shiftKey: true }), true);
+  assert.equal(isScreenshotShortcut({ key: 'Escape' }), false);
+
+  assert.equal(
+    shouldBlockProtectedShortcut(
+      { key: 's', ctrlKey: true },
+      { isEditableTarget: false, isMediaVisible: true },
+    ),
+    true,
+  );
+  assert.equal(
+    shouldBlockProtectedShortcut(
+      { key: 'p', metaKey: true },
+      { isEditableTarget: false, isMediaVisible: false },
+    ),
+    true,
+  );
+  assert.equal(
+    shouldBlockProtectedShortcut(
+      { key: 'c', ctrlKey: true },
+      { isEditableTarget: false, isMediaVisible: true },
+    ),
+    true,
+  );
+  // Editable text inputs keep normal copy/shortcuts working
+  assert.equal(
+    shouldBlockProtectedShortcut(
+      { key: 'c', ctrlKey: true },
+      { isEditableTarget: true, isMediaVisible: true },
+    ),
+    false,
+  );
 });
 
 test('target timestamp resolves 10s test countdown, post-timer arrival, and real ISO midnight', () => {

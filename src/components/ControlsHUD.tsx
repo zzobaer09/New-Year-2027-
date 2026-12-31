@@ -46,7 +46,7 @@ export function ControlsHUD({
             <div
               aria-label={`Collected ${displayCount} of ${totalMemories} memories`}
               data-testid="memory-counter"
-              className="pointer-events-auto inline-flex flex-col gap-1 rounded-xl bg-[#070B1A]/74 border border-[#F4C97A]/22 px-3 py-1.5 short-landscape:px-2.5 short-landscape:py-1 backdrop-blur-sm"
+              className="pointer-events-auto inline-flex flex-col gap-1 rounded-xl bg-[#070B1A]/70 backdrop-blur-sm border border-[#F4C97A]/22 px-3 py-1.5 short-landscape:px-2.5 short-landscape:py-1"
             >
               <div className="flex items-center gap-1.5">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -88,7 +88,7 @@ export function ControlsHUD({
                 onClick={onLaunchFireworks}
                 aria-label="Replay fireworks"
                 title="Replay fireworks"
-                className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-[#070B1A]/74 border border-[#F7F2E8]/16 text-[#E4DCCE] backdrop-blur-sm transition-colors duration-150 hover:border-[#F4C97A]/50 hover:text-[#F4C97A] active:scale-95 cursor-pointer"
+                className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-[#070B1A]/70 backdrop-blur-sm border border-[#F7F2E8]/16 text-[#E4DCCE] transition-colors duration-150 hover:border-[#F4C97A]/50 hover:text-[#F4C97A] active:scale-95 cursor-pointer"
               >
                 <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
               </button>
@@ -97,7 +97,7 @@ export function ControlsHUD({
                 onClick={onOpenHelp}
                 aria-label="How to play"
                 title="How to play"
-                className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-[#070B1A]/74 border border-[#F7F2E8]/16 text-[#E4DCCE] backdrop-blur-sm transition-colors duration-150 hover:border-[#F4C97A]/50 hover:text-[#F4C97A] active:scale-95 cursor-pointer"
+                className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-[#070B1A]/70 backdrop-blur-sm border border-[#F7F2E8]/16 text-[#E4DCCE] transition-colors duration-150 hover:border-[#F4C97A]/50 hover:text-[#F4C97A] active:scale-95 cursor-pointer"
               >
                 <HelpCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
               </button>
@@ -112,7 +112,7 @@ export function ControlsHUD({
               aria-label={isFullscreen ? 'Exit full screen' : 'Enter full screen'}
               aria-pressed={isFullscreen}
               title={isFullscreen ? 'Exit full screen' : 'Enter full screen'}
-              className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-[#070B1A]/74 border border-[#F7F2E8]/16 text-[#E4DCCE] backdrop-blur-sm transition-colors duration-150 hover:border-[#F4C97A]/50 hover:text-[#F4C97A] active:scale-95 cursor-pointer"
+              className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-[#070B1A]/70 backdrop-blur-sm border border-[#F7F2E8]/16 text-[#E4DCCE] transition-colors duration-150 hover:border-[#F4C97A]/50 hover:text-[#F4C97A] active:scale-95 cursor-pointer"
             >
               {isFullscreen ? (
                 <Minimize2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
@@ -127,7 +127,7 @@ export function ControlsHUD({
             onClick={onToggleMute}
             aria-label={muted ? 'Unmute audio' : 'Mute audio'}
             title={muted ? 'Unmute audio' : 'Mute audio'}
-            className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-[#070B1A]/74 border border-[#F7F2E8]/16 text-[#E4DCCE] backdrop-blur-sm transition-colors duration-150 hover:border-[#F4C97A]/50 hover:text-[#F4C97A] active:scale-95 cursor-pointer"
+            className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-[#070B1A]/70 backdrop-blur-sm border border-[#F7F2E8]/16 text-[#E4DCCE] transition-colors duration-150 hover:border-[#F4C97A]/50 hover:text-[#F4C97A] active:scale-95 cursor-pointer"
           >
             {muted ? (
               <VolumeX className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />

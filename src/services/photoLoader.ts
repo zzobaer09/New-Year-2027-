@@ -1,4 +1,5 @@
 import type { MemoryPhoto } from '../data/memories';
+import { preloadProtectedPhoto } from './protectedMediaClient';
 
 /**
  * Pure Fisher-Yates shuffle returning a new array of indices [0..count-1].
@@ -30,11 +31,11 @@ export function getPreloadWindow(startIndex: number, total: number, aheadCount: 
 
 /**
  * Shuffles the 30 memories once per session and preloads only a sliding window
- * of upcoming photos so initial load stays tiny while star taps feel instant.
+ * of upcoming photos via the authenticated in-memory media client.
  */
 export class PhotoLoader {
   private readonly deck: MemoryPhoto[];
-  private readonly preloadedUrls = new Set<string>();
+  private readonly preloadedIds = new Set<number>();
   private readonly preloadAhead: number;
 
   constructor(memories: readonly MemoryPhoto[], preloadAhead: number, rng: () => number = Math.random) {
@@ -61,15 +62,13 @@ export class PhotoLoader {
    * or after collecting photo #k, preloads photo #k+preloadAhead).
    */
   public preloadWindow(startIndex: number): void {
-    if (typeof Image === 'undefined') return;
+    if (typeof window === 'undefined') return;
     const indices = getPreloadWindow(startIndex, this.deck.length, this.preloadAhead);
     for (const idx of indices) {
-      const url = this.deck[idx]?.url;
-      if (!url || this.preloadedUrls.has(url)) continue;
-      this.preloadedUrls.add(url);
-      const img = new Image();
-      img.decoding = 'async';
-      img.src = url;
+      const id = this.deck[idx]?.id;
+      if (!id || this.preloadedIds.has(id)) continue;
+      this.preloadedIds.add(id);
+      preloadProtectedPhoto(id);
     }
   }
 
@@ -77,13 +76,11 @@ export class PhotoLoader {
    * Preloads the single photo at index `targetIndex` (used as #N + 3 ahead after a reveal).
    */
   public preloadIndex(targetIndex: number): void {
-    if (typeof Image === 'undefined') return;
+    if (typeof window === 'undefined') return;
     if (targetIndex < 0 || targetIndex >= this.deck.length) return;
-    const url = this.deck[targetIndex]?.url;
-    if (!url || this.preloadedUrls.has(url)) return;
-    this.preloadedUrls.add(url);
-    const img = new Image();
-    img.decoding = 'async';
-    img.src = url;
+    const id = this.deck[targetIndex]?.id;
+    if (!id || this.preloadedIds.has(id)) return;
+    this.preloadedIds.add(id);
+    preloadProtectedPhoto(id);
   }
 }

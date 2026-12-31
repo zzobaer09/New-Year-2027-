@@ -365,8 +365,9 @@ export class FireworkEngine {
         });
       }
       // Inner streaming rays filling out the luminous heart silhouette
-      for (let i = 0; i < 34; i++) {
-        const t = (Math.PI * 2 * i) / 34 + Math.random() * 0.08;
+      const innerCount = 34;
+      for (let i = 0; i < innerCount; i++) {
+        const t = (Math.PI * 2 * i) / innerCount + Math.random() * 0.08;
         const hx = 16 * Math.pow(Math.sin(t), 3);
         const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
         const mult = (speedBase / 16.2) * (0.4 + Math.random() * 0.44);
@@ -657,11 +658,11 @@ export class FireworkEngine {
         const t = f.age / f.life;
         const radius = f.maxRadius * (0.35 + 0.65 * Math.sqrt(t));
         const alpha = Math.pow(1 - t, 1.85);
-        ctx.globalAlpha = alpha;
         const grad = ctx.createRadialGradient(f.x, f.y, 1, f.x, f.y, radius);
         grad.addColorStop(0, f.coreColor);
-        grad.addColorStop(0.22, f.glowColor);
+        grad.addColorStop(0.24, f.glowColor);
         grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.globalAlpha = alpha;
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.arc(f.x, f.y, radius, 0, Math.PI * 2);
@@ -674,38 +675,29 @@ export class FireworkEngine {
       for (const r of this.rockets) {
         const len = r.trailX.length;
         if (len >= 2) {
-          const tailGrad = ctx.createLinearGradient(
-            r.trailX[0],
-            r.trailY[0],
-            r.trailX[len - 1],
-            r.trailY[len - 1],
-          );
-          tailGrad.addColorStop(0, 'rgba(255, 175, 85, 0)');
-          tailGrad.addColorStop(0.55, r.glowColor);
-          tailGrad.addColorStop(1, '#FFFDF5');
-
-          ctx.globalAlpha = 0.36;
-          ctx.strokeStyle = tailGrad;
-          ctx.lineWidth = 4.4;
+          ctx.globalAlpha = 0.34;
+          ctx.strokeStyle = r.glowColor;
+          ctx.lineWidth = 4.0;
           ctx.beginPath();
           ctx.moveTo(r.trailX[0], r.trailY[0]);
           for (let j = 1; j < len; j++) ctx.lineTo(r.trailX[j], r.trailY[j]);
           ctx.stroke();
 
           ctx.globalAlpha = 0.94;
-          ctx.lineWidth = 1.65;
+          ctx.strokeStyle = '#FFFDF5';
+          ctx.lineWidth = 1.6;
           ctx.stroke();
         }
 
-        // Sleek tapered incandescent rocket tip (no oversized ball)
-        ctx.globalAlpha = 0.95;
-        const headGlow = ctx.createRadialGradient(r.x, r.y, 0.4, r.x, r.y, 6.2);
+        // Sleek tapered incandescent rocket tip (no cartoon circle)
+        const headGlow = ctx.createRadialGradient(r.x, r.y, 0.5, r.x, r.y, 6.5);
         headGlow.addColorStop(0, '#FFFFFF');
-        headGlow.addColorStop(0.45, r.glowColor);
-        headGlow.addColorStop(1, 'rgba(255, 200, 120, 0)');
+        headGlow.addColorStop(0.35, r.glowColor);
+        headGlow.addColorStop(1, 'rgba(255, 220, 140, 0)');
+        ctx.globalAlpha = 0.95;
         ctx.fillStyle = headGlow;
         ctx.beginPath();
-        ctx.arc(r.x, r.y, 6.2, 0, Math.PI * 2);
+        ctx.arc(r.x, r.y, 6.5, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -721,10 +713,10 @@ export class FireworkEngine {
         if (p.strobe && progress > 0.36) {
           alpha *= 0.32 + 0.68 * Math.abs(Math.sin(p.age * 36 + i * 1.7));
         }
-        if (alpha <= 0.04) continue;
+        if (alpha <= 0.03) continue;
 
         const oldestIdx = (p.trailHead - p.trailCount + 1 + p.trailLen) % p.trailLen;
-        const midIdx = (oldestIdx + (p.trailCount >> 1)) % p.trailLen;
+        const midIdx = (oldestIdx + Math.floor(p.trailCount * 0.52)) % p.trailLen;
         const tailX = p.tx[oldestIdx];
         const tailY = p.ty[oldestIdx];
         const midX = p.tx[midIdx];
@@ -745,7 +737,7 @@ export class FireworkEngine {
 
           ctx.globalAlpha = alpha * 0.95;
           ctx.strokeStyle = '#FFFDF7';
-          ctx.lineWidth = baseW * 0.72;
+          ctx.lineWidth = baseW * 0.8;
           ctx.stroke();
         } else {
           // Slender ember tail (tail -> mid)
@@ -757,23 +749,22 @@ export class FireworkEngine {
           ctx.lineTo(midX, midY);
           ctx.stroke();
 
-          // Soft colored bloom halo around the leading streak (mid -> head)
-          ctx.globalAlpha = alpha * 0.28;
-          ctx.strokeStyle = p.color;
-          ctx.lineWidth = baseW * 1.85;
+          // Leading luminous bloom halo + razor-crisp incandescent core (mid -> head)
           ctx.beginPath();
           ctx.moveTo(midX, midY);
           ctx.lineTo(p.x, p.y);
+          ctx.globalAlpha = alpha * 0.28;
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = baseW * 1.85;
           ctx.stroke();
 
-          // Razor-crisp incandescent leading filament (mid -> head)
           ctx.globalAlpha = alpha * 0.98;
           ctx.strokeStyle = progress < 0.28 ? '#FFFFFF' : p.color;
-          ctx.lineWidth = Math.max(0.8, baseW * 0.85);
+          ctx.lineWidth = Math.max(0.85, baseW * 0.85);
           ctx.stroke();
         }
 
-        // Crisp luminous tip + incandescent white-hot pinpoint center
+        // Crisp luminous tip + incandescent pinpoint center
         const tipR = Math.max(0.95, p.size * (0.62 - 0.2 * progress));
         ctx.globalAlpha = alpha;
         ctx.fillStyle = p.tipColor;
@@ -842,22 +833,27 @@ export class FireworkEngine {
       ctx.stroke();
     }
 
-    // Soft atmospheric colored light washes shimmering across the lake surface for each burst
+    // Soft atmospheric colored light washes shimmering across the lake surface
     for (const f of this.flashes) {
       const distAbove = Math.max(10, lakeY - f.y);
       const refY = lakeY + Math.min(lakeH * 0.52, distAbove * 0.24);
       const t = f.age / f.life;
-      const alpha = Math.pow(1 - t, 1.65) * 0.38;
+      const alpha = Math.pow(1 - t, 1.65) * 0.36;
       if (alpha <= 0.01) continue;
-      ctx.globalAlpha = alpha;
-      const rad = f.maxRadius * 0.78;
-      const grad = ctx.createRadialGradient(f.x, refY, 2, f.x, refY, rad);
+
+      ctx.save();
+      ctx.translate(f.x, refY);
+      ctx.scale(1.6, 0.55);
+      const washR = f.maxRadius * 0.34;
+      const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, washR);
       grad.addColorStop(0, f.glowColor);
       grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.globalAlpha = alpha;
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.ellipse(f.x, refY, rad * 0.68, rad * 0.25, 0, 0, Math.PI * 2);
+      ctx.arc(0, 0, washR, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
     }
 
     // Crisp tapered rippling water shimmer glints across open water
@@ -871,14 +867,14 @@ export class FireworkEngine {
       if (mirrorY > this.height) continue;
 
       const depthFade = Math.max(0.25, 1 - (mirrorY - lakeY) / Math.max(1, lakeH));
-      const alpha = (1 - progress * progress) * 0.28 * depthFade;
-      if (alpha <= 0.03) continue;
+      const alpha = (1 - Math.pow(progress, 1.5)) * 0.28 * depthFade;
+      if (alpha <= 0.025) continue;
 
       const rippleX = Math.sin(this.elapsedSec * 8.5 + mirrorY * 0.16 + i) * 3.5;
       const halfSpan = 2.6 + (1 - depthFade) * 3.2;
       ctx.globalAlpha = alpha;
       ctx.strokeStyle = p.color;
-      ctx.lineWidth = Math.max(0.95, p.size * 0.58);
+      ctx.lineWidth = Math.max(1, p.size * 0.55);
       ctx.beginPath();
       ctx.moveTo(p.x + rippleX - halfSpan, mirrorY);
       ctx.lineTo(p.x + rippleX + halfSpan, mirrorY);

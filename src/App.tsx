@@ -19,6 +19,10 @@ import {
   stageToBodyState,
   type AppStage,
 } from './state/gameState';
+import {
+  isEditableElement,
+  shouldBlockProtectedShortcut,
+} from './utils/contentProtection';
 import { getCountdownParts, hasReachedTarget, resolveTargetTimestampMs } from './utils/countdown';
 import {
   exitImmersiveFullscreen,
@@ -215,6 +219,44 @@ export default function App() {
     document.body.dataset.orientation = requiresLandscape ? 'portrait-blocked' : 'ready';
     audioRef.current?.setBlocked(requiresLandscape);
   }, [requiresLandscape]);
+
+  // Global deterrence against casual image saving, dragging, printing, and screenshot shortcuts
+  useEffect(() => {
+    const onContextMenu = (e: MouseEvent) => {
+      if (isEditableElement(e.target)) return;
+      e.preventDefault();
+    };
+    const onDragStart = (e: DragEvent) => {
+      e.preventDefault();
+    };
+    const onCopy = (e: ClipboardEvent) => {
+      if (isEditableElement(e.target)) return;
+      e.preventDefault();
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      const isMediaVisible = Boolean(activeMemoryRef.current) || stage === 'ENVELOPE';
+      if (
+        shouldBlockProtectedShortcut(e, {
+          isEditableTarget: isEditableElement(e.target),
+          isMediaVisible,
+        })
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+
+    window.addEventListener('contextmenu', onContextMenu, true);
+    window.addEventListener('dragstart', onDragStart, true);
+    window.addEventListener('copy', onCopy, true);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      window.removeEventListener('contextmenu', onContextMenu, true);
+      window.removeEventListener('dragstart', onDragStart, true);
+      window.removeEventListener('copy', onCopy, true);
+      window.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, [stage]);
 
   useEffect(() => {
     foundCountRef.current = foundCount;

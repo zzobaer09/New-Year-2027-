@@ -3,6 +3,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ENVELOPE_LETTER, PUBLIC_CARD, SECRET_UNLOCK } from '../data/letter';
 import type { MemoryPhoto } from '../data/memories';
 import { isSecretAnswerMatch } from '../state/gameState';
+import { usePrivacyShield } from '../utils/usePrivacyShield';
+import { ProtectedPhoto } from './ProtectedPhoto';
 
 interface EnvelopeModalProps {
   memories: readonly MemoryPhoto[];
@@ -34,6 +36,7 @@ export function EnvelopeModal({
   const [errorText, setErrorText] = useState('');
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [selectedGalleryMemory, setSelectedGalleryMemory] = useState<MemoryPhoto | null>(null);
+  const galleryObscured = usePrivacyShield(galleryOpen);
   const openTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -344,22 +347,17 @@ export function EnvelopeModal({
                   key={m.id}
                   type="button"
                   onClick={() => setSelectedGalleryMemory(m)}
+                  onContextMenu={(e) => e.preventDefault()}
                   aria-label={`View memory ${m.id}`}
-                  className="group rounded-xl overflow-hidden bg-[#0E152B] border border-[#F7F2E8]/10 transition-transform duration-150 hover:scale-[1.02] cursor-pointer"
+                  className="group rounded-xl overflow-hidden bg-[#0E152B] border border-[#F7F2E8]/10 transition-transform duration-150 hover:scale-[1.02] cursor-pointer select-none"
                 >
                   <div className="aspect-[3/4] w-full overflow-hidden bg-[#12182D]">
-                    <img
-                      src={m.url}
+                    <ProtectedPhoto
+                      memory={m}
                       alt={`Memory ${m.id}`}
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                      onError={(e) => {
-                        const img = e.currentTarget;
-                        if (m.fallbackUrl && img.src !== m.fallbackUrl) {
-                          img.src = m.fallbackUrl;
-                        }
-                      }}
-                      className="h-full w-full object-cover block"
+                      fit="cover"
+                      obscured={galleryObscured}
+                      className="h-full w-full"
                     />
                   </div>
                 </button>
@@ -370,27 +368,20 @@ export function EnvelopeModal({
           {selectedGalleryMemory && (
             <div
               onClick={() => setSelectedGalleryMemory(null)}
-              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#040712]/86 cursor-pointer"
+              onContextMenu={(e) => e.preventDefault()}
+              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#040712]/86 cursor-pointer select-none"
             >
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="relative rounded-[18px] sm:rounded-[22px] short-landscape:rounded-[14px] bg-[#F7EFE0] p-2 sm:p-3 short-landscape:p-1.5 shadow-2xl cursor-default"
+                onContextMenu={(e) => e.preventDefault()}
+                className="relative rounded-[18px] sm:rounded-[22px] short-landscape:rounded-[14px] bg-[#F7EFE0] p-2 sm:p-3 short-landscape:p-1.5 shadow-2xl cursor-default select-none"
               >
                 <div className="overflow-hidden rounded-[12px] sm:rounded-[15px] short-landscape:rounded-[10px] bg-[#12182D]">
-                  <img
-                    src={selectedGalleryMemory.url}
+                  <ProtectedPhoto
+                    memory={selectedGalleryMemory}
                     alt={`Memory ${selectedGalleryMemory.id}`}
-                    referrerPolicy="no-referrer"
-                    onError={(e) => {
-                      const img = e.currentTarget;
-                      if (
-                        selectedGalleryMemory.fallbackUrl &&
-                        img.src !== selectedGalleryMemory.fallbackUrl
-                      ) {
-                        img.src = selectedGalleryMemory.fallbackUrl;
-                      }
-                    }}
-                    className="block max-h-[min(68dvh,480px)] short-landscape:max-h-[min(66dvh,245px)] max-w-[min(84vw,640px)] short-landscape:max-w-[72vw] w-auto h-auto object-contain"
+                    fit="contain"
+                    obscured={galleryObscured}
                   />
                 </div>
               </div>

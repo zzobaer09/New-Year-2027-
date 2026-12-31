@@ -98,6 +98,7 @@ export class StarEngine {
   private pixelH = 720;
   private bgImage: HTMLImageElement | null = null;
   private bgLoaded = false;
+
   private sceneLayout: SceneLayout = {
     horizonY: 565,
     lakeTopY: 565,
@@ -120,7 +121,7 @@ export class StarEngine {
         color: '#FFF4DC',
       });
     }
-    this.initAmbientStars(90);
+    this.initAmbientStars(75);
     this.loadBackgroundImage();
   }
 
@@ -193,8 +194,8 @@ export class StarEngine {
       }
     }
 
-    const desiredAmbient = Math.min(110, Math.max(55, Math.round((this.width * this.height) / 11500)));
-    if (Math.abs(desiredAmbient - this.ambientStars.length) > 25) {
+    const desiredAmbient = Math.min(95, Math.max(55, Math.round((this.width * this.height) / 12500)));
+    if (Math.abs(desiredAmbient - this.ambientStars.length) > 15) {
       this.initAmbientStars(desiredAmbient);
     }
   }
@@ -567,64 +568,57 @@ export class StarEngine {
       ctx.globalAlpha = 0.9 * lifeRatio;
       ctx.fillStyle = '#FFFFFF';
       ctx.beginPath();
-      ctx.arc(st.x, st.y, 1.35, 0, Math.PI * 2);
+      ctx.arc(st.x, st.y, 1.3, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
     }
   }
 
   public renderGameStarsAndFx(ctx: CanvasRenderingContext2D, showGameStars: boolean): void {
-    // 1. Render photographic diffraction-spike stars matching the sky photograph
+    // 1. Render photographic diffraction-spike interactive game stars
     if (showGameStars) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-
       for (const star of this.gameStars) {
         if (star.opacity <= 0.01) continue;
         const pulse = 0.9 + 0.16 * Math.sin(this.timeSec * 3.8 + star.pulsePhase);
-        const twinkleSpike = 0.88 + 0.2 * Math.sin(this.timeSec * 5.2 + star.pulsePhase * 1.3);
-        const alpha = star.opacity;
+        const s = star.scale * pulse;
 
         ctx.save();
         ctx.translate(star.x, star.y);
         ctx.rotate(star.spikeTilt);
+        ctx.globalCompositeOperation = 'lighter';
 
         if (star.kind === 'memory') {
           this.drawPhotographicStar(ctx, {
-            scale: star.scale * pulse,
-            spikeLengthV: 30 * star.scale * twinkleSpike,
-            spikeLengthH: 23 * star.scale * twinkleSpike,
-            diagonalSpike: 9.5 * star.scale * pulse,
-            haloRadius: 34 * star.scale * pulse,
-            coreRadius: 4.0 * star.scale,
-            haloInner: 'rgba(255, 248, 228, 0.82)',
+            scale: s,
+            spikeLengthV: 30 * s,
+            spikeLengthH: 23 * s,
+            diagonalSpike: 9.5 * s,
+            haloRadius: 34 * s,
+            coreRadius: 4.0 * s,
+            haloInner: 'rgba(255, 248, 228, 0.84)',
             haloMid: 'rgba(246, 214, 152, 0.34)',
             haloOuter: 'rgba(246, 214, 152, 0)',
-            spikeTint: 'rgba(255, 246, 224, 0.95)',
-            alpha,
+            spikeTint: 'rgba(255, 246, 224, 0.96)',
+            alpha: star.opacity,
           });
         } else {
-          // Blank star: same authentic photographic diffraction-spike language from the sky image,
-          // slightly cooler starlight tint and more slender rays
           this.drawPhotographicStar(ctx, {
-            scale: star.scale * pulse,
-            spikeLengthV: 21 * star.scale * twinkleSpike,
-            spikeLengthH: 16 * star.scale * twinkleSpike,
+            scale: s,
+            spikeLengthV: 21 * s,
+            spikeLengthH: 16 * s,
             diagonalSpike: 0,
-            haloRadius: 24 * star.scale * pulse,
-            coreRadius: 3.1 * star.scale,
-            haloInner: 'rgba(238, 246, 255, 0.72)',
+            haloRadius: 24 * s,
+            coreRadius: 3.1 * s,
+            haloInner: 'rgba(238, 246, 255, 0.74)',
             haloMid: 'rgba(176, 206, 255, 0.26)',
             haloOuter: 'rgba(176, 206, 255, 0)',
-            spikeTint: 'rgba(234, 244, 255, 0.88)',
-            alpha: alpha * 0.92,
+            spikeTint: 'rgba(234, 244, 255, 0.9)',
+            alpha: star.opacity * 0.92,
           });
         }
 
         ctx.restore();
       }
-
-      ctx.restore();
     }
 
     // 2. Render tap burst sparkles
